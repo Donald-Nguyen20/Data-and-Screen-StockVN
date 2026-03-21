@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRO COMBINED</title>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.0.min.js" charset="utf-8"></script>
+<style>
+/* ── Reset & variables ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #1f2937;
+  --border:    #30363d;
+  --primary:   #58a6ff;
+  --primary-d: #1f6feb;
+  --success:   #3fb950;
+  --warning:   #d29922;
+  --danger:    #f85149;
+  --text:      #e6edf3;
+  --muted:     #8b949e;
+  --sw:        230px;
+}
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  font-size: 13px;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ── Sidebar ── */
+#sidebar {
+  width: var(--sw);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.logo {
+  padding: 18px 16px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: .3px;
+}
+.logo em { color: var(--muted); font-style: normal; font-weight: 400; font-size: 12px; }
+.nav-sec {
+  padding: 14px 16px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  margin: 2px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  transition: background .15s, color .15s;
+  user-select: none;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: #1f6feb22; color: var(--primary); font-weight: 600; }
+.nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── Main ── */
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+/* ── Pages ── */
+.page { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.page.active { display: flex; }
+
+/* ── Top bar (search) ── */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.topbar-title { font-size: 14px; font-weight: 700; color: var(--text); margin-right: 4px; }
+
+/* ── Form controls ── */
+input, select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s;
+}
+input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px #58a6ff18; }
+input::placeholder { color: var(--muted); }
+
+/* ── Buttons ── */
+.btn {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: opacity .15s, transform .1s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--primary-d); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #388bfd; }
+.btn-success { background: #238636; color: #fff; }
+.btn-success:hover:not(:disabled) { background: #2ea043; }
+
+/* ── Info bar ── */
+.infobar {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 20px;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 12.5px;
+}
+.info-chip { display: flex; gap: 5px; align-items: center; }
+.info-chip .lbl { color: var(--muted); }
+.info-chip .val { color: var(--text); font-weight: 600; }
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-blue  { background: #1f6feb30; color: #79c0ff; }
+.badge-green { background: #238636; color: #aff5b4; }
+
+/* ── Sub-tabs ── */
+.subtabs {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+.stab {
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  user-select: none;
+}
+.stab:hover { color: var(--text); }
+.stab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* ── Sub-pages ── */
+.subpage { display: none; flex: 1; overflow: auto; flex-direction: column; }
+.subpage.active { display: flex; }
+
+/* ── Table ── */
+.table-wrap { flex: 1; overflow: auto; padding: 14px 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th {
+  background: var(--surface);
+  padding: 8px 11px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  cursor: default;
+}
+th:hover { color: var(--text); }
+td {
+  padding: 7px 11px;
+  border-bottom: 1px solid #21262d;
+  white-space: nowrap;
+  color: var(--text);
+}
+tr:hover td { background: #1f2937 !important; }
+tr:nth-child(even) td { background: #0d1117; }
+.num { text-align: right; font-variant-numeric: tabular-nums; font-size: 11.5px; }
+.pos { color: #3fb950; }
+.neg { color: #f85149; }
+.nil { color: var(--muted); }
+
+/* ── Chart ── */
+#sub-chart { overflow: hidden; }
+#chart-container { flex: 1; display: flex; flex-direction: column; padding: 12px 16px; min-height: 0; }
+#plotly-chart { flex: 1; min-height: 0; }
+
+/* ── Intrinsic Value ── */
+.intrinsic-wrap { padding: 16px 20px; overflow: auto; }
+.iv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+}
+.card-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--muted);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.form-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+.form-row label { color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.form-row input { width: 110px; text-align: right; padding: 5px 10px; }
+.result-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--success);
+  text-align: center;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Fetcher ── */
+.fetcher-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px;
+  overflow: hidden;
+}
+.fetch-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.log-box {
+  flex: 1;
+  overflow: auto;
+  background: #010409;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-family: 'Cascadia Code', 'Consolas', 'Monaco', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #8b949e;
+}
+.log-ok   { color: #3fb950; }
+.log-err  { color: #f85149; }
+.log-info { color: #79c0ff; }
+
+/* ── Empty state ── */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  padding: 40px;
+}
+.empty-icon { font-size: 44px; opacity: .35; }
+.empty-text { font-size: 14px; }
+
+/* ── Spinner ── */
+.spin {
+  display: inline-block;
+  width: 13px; height: 13px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: rot .65s linear infinite;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* ── Status text ── */
+.status { font-size: 12.5px; color: var(--muted); margin-left: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
+<nav id="sidebar">
+  <div class="logo">
+    📊 <span>PRO <em>COMBINED</em></span>
+  </div>
+
+  <div class="nav-sec">Phân tích</div>
+  <div class="nav-item active" id="nav-analysis" onclick="showPage('analysis')">
+    <span class="nav-icon">💎</span> Intrinsic Value
+  </div>
+
+  <div class="nav-sec">Dữ liệu</div>
+  <div class="nav-item" id="nav-fetcher" onclick="showPage('fetcher')">
+    <span class="nav-icon">📡</span> Tải dữ liệu
+  </div>
+
+  <div class="sidebar-footer">VNStock + TradingView</div>
+</nav>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════ -->
+<div id="main">
+
+  <!-- ───────── PAGE 1: ANALYSIS ───────── -->
+  <div class="page active" id="page-analysis">
+
+    <!-- Search bar -->
+    <div class="topbar">
+      <span class="topbar-title">Phân tích cổ phiếu</span>
+      <input id="inp-symbol" type="text" placeholder="Mã (VD: FPT)"
+             style="width:130px;text-transform:uppercase"
+             onkeydown="if(event.key==='Enter') doSearch()">
+      <select id="inp-period" style="width:90px">
+        <option value="year">Năm</option>
+        <option value="quarter">Quý</option>
+      </select>
+      <button class="btn btn-primary" id="btn-search" onclick="doSearch()">Tìm kiếm</button>
+      <span class="status" id="search-status"></span>
+    </div>
+
+    <!-- Info bar -->
+    <div class="infobar" id="infobar" style="display:none">
+      <div class="info-chip">
+        <span class="lbl">Mã:</span>
+        <span class="val" id="inf-sym">---</span>
+      </div>
+      <div class="info-chip">
+        <span class="lbl">Kỳ:</span>
+        <span class="val" id="inf-period">---</span>
+      </div>
+      <div class="info-chip">
+        <span class="lbl">Mới nhất:</span>
+        <span class="val" id="inf-latest">---</span>
+      </div>
+      <div class="info-chip">
+        <span class="badge badge-blue" id="inf-rows">0 kỳ</span>
+      </div>
+    </div>
+
+    <!-- Sub-tabs -->
+    <div class="subtabs">
+      <div class="stab active" id="stab-table"    onclick="showStab('table')">📋 Thông số</div>
+      <div class="stab"        id="stab-chart"    onclick="showStab('chart')">📈 Trend Charts</div>
+      <div class="stab"        id="stab-intrinsic" onclick="showStab('intrinsic')">💎 Intrinsic Value</div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="subpage active" id="sub-table">
+      <div class="table-wrap" id="table-wrap">
+        <div class="empty">
+          <div class="empty-icon">🔍</div>
+          <div class="empty-text">Nhập mã và nhấn Tìm kiếm</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="subpage" id="sub-chart">
+      <div id="chart-container">
+        <div class="empty">
+          <div class="empty-icon">📈</div>
+          <div class="empty-text">Tìm một mã để xem biểu đồ trend</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTRINSIC VALUE -->
+    <div class="subpage" id="sub-intrinsic">
+      <div class="intrinsic-wrap">
+        <div style="margin-bottom:12px; font-size:12px; color:var(--muted)">
+          Định giá theo kỳ: <strong id="iv-period" style="color:var(--text)">---</strong>
+        </div>
+        <div class="iv-grid">
+
+          <!-- DCF -->
+          <div class="card">
+            <div class="card-title">1. DCF — Discounted Cash Flow</div>
+            <div class="form-row"><label>Growth Rate (%)</label>
+              <input type="number" id="dcf-g" value="10" step="0.01"></div>
+            <div class="form-row"><label>Discount Rate (%)</label>
+              <input type="number" id="dcf-d" value="12" step="0.01"></div>
+            <div class="form-row"><label>Terminal Growth (%)</label>
+              <input type="number" id="dcf-t" value="3" step="0.01"></div>
+            <div class="form-row"><label>Base Value (FCF/EPS)</label>
+              <input type="number" id="dcf-b" value="0" step="0.01"></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:4px"
+                    onclick="calcDCF()">Tính DCF</button>
+            <div class="result-box" id="res-dcf">---</div>
+          </div>
+
+          <!-- P/E -->
+          <div class="card">
+            <div class="card-title">2. P/E Valuation</div>
+            <div class="form-row"><label>EPS hiện tại</label>
+              <input type="number" id="pe-eps" value="0" step="0.01"></div>
+            <div class="form-row"><label>P/E mục tiêu</label>
+              <input type="number" id="pe-r" value="12" step="0.01"></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:4px"
+                    onclick="calcPE()">Tính P/E Fair Value</button>
+            <div class="result-box" id="res-pe">---</div>
+          </div>
+
+          <!-- FCF -->
+          <div class="card">
+            <div class="card-title">3. FCF Valuation</div>
+            <div class="form-row"><label>FCF hiện tại</label>
+              <input type="number" id="fcf-v" value="0" step="0.01"></div>
+            <div class="form-row"><label>FCF Growth (%)</label>
+              <input type="number" id="fcf-g" value="0" step="0.01"></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:4px"
+                    onclick="calcFCF()">Tính FCF Fair Value</button>
+            <div class="result-box" id="res-fcf">---</div>
+          </div>
+
+        </div><!-- /iv-grid -->
+      </div><!-- /intrinsic-wrap -->
+    </div><!-- /sub-intrinsic -->
+
+  </div><!-- /page-analysis -->
+
+
+  <!-- ───────── PAGE 2: FETCHER ───────── -->
+  <div class="page" id="page-fetcher">
+    <div class="fetcher-layout">
+
+      <div class="fetch-bar">
+        <input id="fetch-n" type="number" value="200" min="1" max="2000"
+               placeholder="Số mã" style="width:110px">
+        <select id="fetch-src" style="width:90px">
+          <option value="VCI">VCI</option>
+          <option value="TCBS">TCBS</option>
+          <option value="SSI">SSI</option>
+        </select>
+        <button class="btn btn-success" id="btn-fetch" onclick="doFetch()">
+          ▶ Bắt đầu tải
+        </button>
+        <span class="status" id="fetch-status"></span>
+      </div>
+
+      <div class="log-box" id="log-box">
+        <div class="log-info">💡 Nhấn "Bắt đầu tải" để lấy Top N mã theo MarketCap
+        từ TradingView, sau đó tải báo cáo tài chính từ VNStock.</div>
+      </div>
+
+    </div>
+  </div><!-- /page-fetcher -->
+
+</div><!-- /#main -->
+
+
+<script>
+// ════════════════════════════════════════════════════════════
+// WEBCHANNEL INIT
+// ════════════════════════════════════════════════════════════
+let bridge = null;
+let currentData = null;
+
+new QWebChannel(qt.webChannelTransport, ch => {
+  bridge = ch.objects.pyBridge;
+
+  bridge.search_result.connect(onSearchResult);
+  bridge.log.connect(msg => console.log('[py]', msg));
+  bridge.fetch_log.connect(onFetchLog);
+  bridge.fetch_done.connect(onFetchDone);
+  bridge.dcf_result.connect(v => setResult('res-dcf', v));
+  bridge.pe_result.connect(v  => setResult('res-pe',  v));
+  bridge.fcf_result.connect(v => setResult('res-fcf', v));
+});
+
+// ════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+function showStab(name) {
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.subpage').forEach(p => p.classList.remove('active'));
+  document.getElementById('stab-' + name).classList.add('active');
+  document.getElementById('sub-'  + name).classList.add('active');
+  // Delay chart render so browser can reflow and container gets real clientHeight
+  if (name === 'chart' && currentData) {
+    requestAnimationFrame(() => renderChart(currentData.chart_data, currentData.symbol));
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// SEARCH
+// ════════════════════════════════════════════════════════════
+function doSearch() {
+  const symbol = document.getElementById('inp-symbol').value.trim().toUpperCase();
+  const period = document.getElementById('inp-period').value;
+  if (!symbol) { alert('Vui lòng nhập mã cổ phiếu!'); return; }
+  if (!bridge)  { alert('Chưa kết nối với Python backend!'); return; }
+
+  const btn = document.getElementById('btn-search');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Đang tải…';
+  document.getElementById('search-status').textContent = '';
+  document.getElementById('infobar').style.display = 'none';
+
+  bridge.search(symbol, period);
+}
+
+function onSearchResult(jsonStr) {
+  const btn = document.getElementById('btn-search');
+  btn.disabled = false;
+  btn.textContent = 'Tìm kiếm';
+
+  let data;
+  try { data = JSON.parse(jsonStr); } catch { return; }
+
+  if (data.error) {
+    document.getElementById('search-status').textContent = '❌ ' + data.error;
+    return;
+  }
+
+  currentData = data;
+
+  // Info bar
+  document.getElementById('infobar').style.display = 'flex';
+  document.getElementById('inf-sym').textContent    = data.symbol;
+  document.getElementById('inf-period').textContent = data.info.period_type;
+  document.getElementById('inf-latest').textContent = data.info.latest_period;
+  document.getElementById('inf-rows').textContent   = data.info.rows + ' kỳ';
+  document.getElementById('iv-period').textContent  = data.info.latest_period;
+
+  renderTable(data.rows);
+  fillIntrinsic(data.latest);
+  showStab('table');
+}
+
+// ════════════════════════════════════════════════════════════
+// TABLE
+// ════════════════════════════════════════════════════════════
+const HIDE_COLS = new Set(['year_quarter', 'period_type', '__sort__',
+  'Business_Model', 'Sector', 'Industry',
+  'FCF_Stability', 'ROE_Stability', 'EPS_Stability',
+  'Revenue_Stability', 'NP_Stability']);
+
+const PCT_COLS = new Set([
+  'ROE','ROA','Gross_Margin','Operating_Margin','Net_Margin',
+  'EPS_Growth','Revenue_Growth_Calc','NetProfit_Growth_Calc',
+  'Revenue_Gr','NetProfit_Gr','ROE_Calc',
+  'CFO_to_NP','Capex_to_CFO','Debt_to_Equity','Debt_Ratio',
+  'Liabilities_to_Assets','Cash_Ratio',
+  'Receivable_to_Revenue','Inventory_to_Revenue','Payables_to_Revenue',
+]);
+
+function fmtNum(v) {
+  if (v === null || v === undefined) return '<span class="nil">—</span>';
+  const n = parseFloat(v);
+  if (isNaN(n)) return `<span>${v}</span>`;
+  const abs = Math.abs(n);
+  let s;
+  if      (abs >= 1e12) s = (n/1e12).toFixed(2) + ' T';
+  else if (abs >= 1e9)  s = (n/1e9).toFixed(2)  + ' B';
+  else if (abs >= 1e6)  s = (n/1e6).toFixed(2)  + ' M';
+  else if (abs >= 1e3)  s = n.toLocaleString('vi-VN', {maximumFractionDigits: 0});
+  else                  s = n.toFixed(2);
+  return s;
+}
+
+function fmtPct(v) {
+  if (v === null || v === undefined) return '<span class="nil">—</span>';
+  const n = parseFloat(v);
+  if (isNaN(n)) return `<span>${v}</span>`;
+  const pct = Math.abs(n) <= 1.5 ? n * 100 : n;
+  const cls = pct >= 0 ? 'pos' : 'neg';
+  return `<span class="${cls}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
+}
+
+function renderTable(rows) {
+  const wrap = document.getElementById('table-wrap');
+  if (!rows || rows.length === 0) {
+    wrap.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">Không có dữ liệu</div></div>';
+    return;
+  }
+
+  const allCols = Object.keys(rows[0]).filter(c => !HIDE_COLS.has(c));
+  const front   = ['symbol', 'Kỳ'].filter(c => allCols.includes(c));
+  const rest    = allCols.filter(c => !front.includes(c));
+  const cols    = [...front, ...rest];
+
+  let h = '<table><thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+
+  rows.forEach(row => {
+    h += '<tr>' + cols.map(c => {
+      const v = row[c];
+      if (PCT_COLS.has(c))            return `<td class="num">${fmtPct(v)}</td>`;
+      if (typeof v === 'number')      return `<td class="num">${fmtNum(v)}</td>`;
+      if (v === null || v === undefined) return `<td class="nil">—</td>`;
+      return `<td>${v}</td>`;
+    }).join('') + '</tr>';
+  });
+
+  h += '</tbody></table>';
+  wrap.innerHTML = h;
+}
+
+// ════════════════════════════════════════════════════════════
+// TREND CHARTS (Plotly.js)
+// ════════════════════════════════════════════════════════════
+function renderChart(cd, symbol) {
+  const container = document.getElementById('chart-container');
+
+  // Compute concrete pixel height AFTER browser reflow
+  const padding = 24;
+  const h = Math.max(container.clientHeight - padding, 520);
+
+  container.innerHTML = '<div id="plotly-chart"></div>';
+
+  const dark    = '#0d1117';
+  const surface = '#161b22';
+  const grid    = '#21262d';
+  const muted   = '#8b949e';
+  const zero    = '#30363d';
+
+  const ax = extra => ({
+    gridcolor: grid, linecolor: grid, zerolinecolor: zero,
+    tickangle: -35, tickfont: { size: 10, color: muted },
+    ...extra
+  });
+
+  const traces = [
+    // Chart 1 — top-left: Growth / Profitability
+    { x:cd.x, y:cd.roe,          name:'ROE %',          xaxis:'x',  yaxis:'y',  type:'scatter', mode:'lines+markers', line:{color:'#58a6ff',width:2}, marker:{size:4} },
+    { x:cd.x, y:cd.roa,          name:'ROA %',          xaxis:'x',  yaxis:'y',  type:'scatter', mode:'lines+markers', line:{color:'#f85149',width:2}, marker:{size:4} },
+    { x:cd.x, y:cd.gross_margin, name:'Gross Margin %', xaxis:'x',  yaxis:'y',  type:'scatter', mode:'lines+markers', line:{color:'#3fb950',width:2}, marker:{size:4} },
+    { x:cd.x, y:cd.net_margin,   name:'Net Margin %',   xaxis:'x',  yaxis:'y',  type:'scatter', mode:'lines+markers', line:{color:'#d29922',width:2}, marker:{size:4} },
+
+    // Chart 2 — top-right: Revenue & Profit
+    { x:cd.x, y:cd.revenue,    name:'Doanh thu (B)',  xaxis:'x2', yaxis:'y2', type:'bar', marker:{color:'#58a6ff', opacity:.85} },
+    { x:cd.x, y:cd.net_profit, name:'Lợi nhuận (B)', xaxis:'x2', yaxis:'y2', type:'bar', marker:{color:'#3fb950', opacity:.85} },
+    { x:cd.x, y:cd.fcf,        name:'FCF (B)',        xaxis:'x2', yaxis:'y2', type:'bar', marker:{color:'#d29922', opacity:.85} },
+
+    // Chart 3 — bottom-left: Risk
+    { x:cd.x, y:cd.debt_to_equity,    name:'Nợ/Vốn CSH',   xaxis:'x3', yaxis:'y3', type:'scatter', mode:'lines+markers', line:{color:'#58a6ff',width:2}, marker:{size:4} },
+    { x:cd.x, y:cd.interest_coverage, name:'Int. Coverage', xaxis:'x3', yaxis:'y3', type:'scatter', mode:'lines+markers', line:{color:'#3fb950',width:2}, marker:{size:4} },
+    { x:cd.x, y:cd.cfo_to_np,         name:'CFO / NP',      xaxis:'x3', yaxis:'y3', type:'scatter', mode:'lines+markers', line:{color:'#d29922',width:2}, marker:{size:4} },
+
+    // Chart 4 — bottom-right: Efficiency
+    { x:cd.x, y:cd.receivable_to_revenue, name:'Phải thu/DT', xaxis:'x4', yaxis:'y4', type:'scatter', mode:'lines+markers', line:{color:'#58a6ff',width:2}, marker:{size:4} },
+    { x:cd.x, y:cd.inventory_to_revenue,  name:'Tồn kho/DT',  xaxis:'x4', yaxis:'y4', type:'scatter', mode:'lines+markers', line:{color:'#3fb950',width:2}, marker:{size:4} },
+  ];
+
+  const layout = {
+    width:  container.clientWidth - padding,
+    height: h,
+    paper_bgcolor: dark,
+    plot_bgcolor:  surface,
+    font: { family: 'Segoe UI, system-ui, sans-serif', size: 11, color: muted },
+    hovermode: 'x unified',
+    hoverlabel: { bgcolor: '#1f2937', bordercolor: '#30363d', font:{size:11, color:'#e6edf3'} },
+    margin: { t: 80, b: 60, l: 55, r: 20 },
+    showlegend: true,
+    legend: { orientation:'h', y:-0.07, x:0.5, xanchor:'center', bgcolor:'rgba(0,0,0,0)', font:{size:10} },
+    barmode: 'group',
+
+    // 2×2 grid via axis domains
+    xaxis:  ax({ domain:[0, 0.46] }),
+    yaxis:  ax({ domain:[0.55, 1] }),
+
+    xaxis2: ax({ domain:[0.54, 1],  anchor:'y2' }),
+    yaxis2: ax({ domain:[0.55, 1],  anchor:'x2' }),
+
+    xaxis3: ax({ domain:[0, 0.46],  anchor:'y3' }),
+    yaxis3: ax({ domain:[0, 0.45],  anchor:'x3' }),
+
+    xaxis4: ax({ domain:[0.54, 1],  anchor:'y4' }),
+    yaxis4: ax({ domain:[0, 0.45],  anchor:'x4' }),
+
+    annotations: [
+      { text:'<b>📈 Growth & Profitability (%)</b>',  xref:'paper', yref:'paper', x:0.23, y:1.04, showarrow:false, font:{size:12, color:'#e6edf3'} },
+      { text:'<b>💰 Revenue & Profit (tỷ VND)</b>',   xref:'paper', yref:'paper', x:0.77, y:1.04, showarrow:false, font:{size:12, color:'#e6edf3'} },
+      { text:'<b>🛡️ Financial Risk</b>',              xref:'paper', yref:'paper', x:0.23, y:0.47, showarrow:false, font:{size:12, color:'#e6edf3'} },
+      { text:'<b>⚙️ Efficiency Ratios</b>',           xref:'paper', yref:'paper', x:0.77, y:0.47, showarrow:false, font:{size:12, color:'#e6edf3'} },
+    ],
+  };
+
+  Plotly.newPlot('plotly-chart', traces, layout, { displayModeBar: false });
+
+  // Redraw on window resize
+  window.onresize = () => {
+    if (document.getElementById('plotly-chart')) {
+      Plotly.relayout('plotly-chart', {
+        width:  container.clientWidth  - padding,
+        height: Math.max(container.clientHeight - padding, 520),
+      });
+    }
+  };
+}
+
+// ════════════════════════════════════════════════════════════
+// INTRINSIC VALUE
+// ════════════════════════════════════════════════════════════
+function fillIntrinsic(row) {
+  if (!row) return;
+  const n  = k => { const v = parseFloat(row[k]); return isNaN(v) ? 0 : v; };
+  const pct = k => {
+    const v = parseFloat(row[k]);
+    if (isNaN(v)) return 0;
+    return Math.abs(v) <= 1.5 ? v * 100 : v;
+  };
+
+  const eps  = n('EPS_Calc') || n('EPS');
+  const epsG = pct('EPS_Growth') || pct('EPS_Grow');
+  const fcf  = n('FCF');
+  const fcfG = pct('Revenue_Growth_Calc') || pct('Revenue_Gr')
+             || pct('NetProfit_Growth_Calc') || pct('NetProfit_Gr');
+
+  document.getElementById('pe-eps').value  = eps.toFixed(2);
+  document.getElementById('dcf-g').value   = epsG.toFixed(2);
+  document.getElementById('fcf-v').value   = fcf.toFixed(2);
+  document.getElementById('fcf-g').value   = fcfG.toFixed(2);
+  document.getElementById('dcf-b').value   = (fcf !== 0 ? fcf : eps).toFixed(2);
+}
+
+function setResult(id, val) {
+  document.getElementById(id).textContent = val;
+}
+
+function calcDCF() {
+  if (!bridge) return;
+  bridge.calc_dcf(
+    parseFloat(document.getElementById('dcf-g').value) || 0,
+    parseFloat(document.getElementById('dcf-d').value) || 12,
+    parseFloat(document.getElementById('dcf-t').value) || 3,
+    parseFloat(document.getElementById('dcf-b').value) || 0,
+  );
+}
+function calcPE() {
+  if (!bridge) return;
+  bridge.calc_pe(
+    parseFloat(document.getElementById('pe-eps').value) || 0,
+    parseFloat(document.getElementById('pe-r').value)   || 12,
+  );
+}
+function calcFCF() {
+  if (!bridge) return;
+  bridge.calc_fcf(
+    parseFloat(document.getElementById('fcf-v').value) || 0,
+    parseFloat(document.getElementById('fcf-g').value) || 0,
+  );
+}
+
+// ════════════════════════════════════════════════════════════
+// FETCHER
+// ════════════════════════════════════════════════════════════
+function addLog(msg) {
+  const box = document.getElementById('log-box');
+  const d   = document.createElement('div');
+  const cls = msg.match(/^[✅🎉✔]/) ? 'log-ok'
+            : msg.match(/^❌/)       ? 'log-err'
+            : 'log-info';
+  d.className = cls;
+  d.textContent = msg;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+function onFetchLog(msg)  { addLog(msg); }
+
+function onFetchDone() {
+  const btn = document.getElementById('btn-fetch');
+  btn.disabled = false;
+  btn.textContent = '▶ Bắt đầu tải';
+  document.getElementById('fetch-status').textContent = '✅ Hoàn tất!';
+  addLog('🎉 HOÀN TẤT! Đã lưu output_year.csv và output_quarter.csv');
+}
+
+function doFetch() {
+  if (!bridge) { alert('Chưa kết nối backend!'); return; }
+  const count  = parseInt(document.getElementById('fetch-n').value)  || 200;
+  const source = document.getElementById('fetch-src').value;
+
+  document.getElementById('log-box').innerHTML = '';
+  const btn = document.getElementById('btn-fetch');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Đang tải…';
+  document.getElementById('fetch-status').textContent = '';
+
+  addLog(`🚀 Bắt đầu tải Top ${count} mã — nguồn: ${source}`);
+  bridge.fetch_top(count, source);
+}
+</script>
+</body>
+</html>

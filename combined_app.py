@@ -1,57 +1,42 @@
-# combined_app.py
+# combined_app.py  —  PySide6 shell only, full UI is HTML/JS
 import sys
-from PySide6.QtWidgets import QApplication, QWidget, QTabWidget, QVBoxLayout
+from pathlib import Path
 
-# --- Import 2 ứng dụng gốc ---
-from gui1.main_window import MainWindow as IntrictMainWindow
-from gui.main_window import MainWindow as StockMainWindow
+from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWebEngineCore import QWebEngineSettings
+from PySide6.QtWebChannel import QWebChannel
+from PySide6.QtCore import QUrl
+
+from bridge import Bridge
 
 
-class IntrictScreen(QWidget):
-    """Wrapper để nhúng IntrictScreen vào Tab."""
+class App(QMainWindow):
     def __init__(self):
         super().__init__()
-        layout = QVBoxLayout(self)
-
-        self.window = IntrictMainWindow()   # giữ UI cũ
-        layout.addWidget(self.window)
-
-
-class VnStockTest(QWidget):
-    """Wrapper để nhúng VN Stock Test vào Tab."""
-    def __init__(self):
-        super().__init__()
-        layout = QVBoxLayout(self)
-
-        self.window = StockMainWindow()     # giữ UI cũ
-        layout.addWidget(self.window)
-
-
-class CombinedApp(QWidget):
-    """Ứng dụng tổng hợp gồm 2 Tab."""
-    def __init__(self):
-        super().__init__()
-
-        self.setWindowTitle("PRO COMBINED — Intrict + VN Stock Test")
+        self.setWindowTitle("PRO COMBINED — Intrinsic + VN Stock")
         self.resize(1400, 900)
 
-        layout = QVBoxLayout(self)
+        self.view = QWebEngineView()
+        self.setCentralWidget(self.view)
 
-        self.tabs = QTabWidget()
-        layout.addWidget(self.tabs)
+        # Allow loading CDN scripts (Plotly.js, Tailwind…) from a local file URL
+        self.view.settings().setAttribute(
+            QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True
+        )
 
-        # ----- TAB 1 -----
-        self.tab_intrict = IntrictScreen()
-        self.tabs.addTab(self.tab_intrict, "Intrict Screen")
+        self.channel = QWebChannel()
+        self.bridge = Bridge()
+        self.channel.registerObject("pyBridge", self.bridge)
+        self.view.page().setWebChannel(self.channel)
 
-        # ----- TAB 2 -----
-        self.tab_stock = VnStockTest()
-        self.tabs.addTab(self.tab_stock, "VN Stock Test")
+        html_path = Path(__file__).parent / "web" / "app.html"
+        self.view.load(QUrl.fromLocalFile(str(html_path.resolve())))
 
 
 def main():
     app = QApplication(sys.argv)
-    win = CombinedApp()
+    win = App()
     win.show()
     sys.exit(app.exec())
 

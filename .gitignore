@@ -1,0 +1,39 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ──
+venv/
+.venv/
+env/
+.env
+
+# ── Cache & generated data ──
+cache_v3/
+*.parquet
+
+# ── Output CSV (generated, không commit) ──
+output_year.csv
+output_quarter.csv
+symbols_top.csv
+
+# ── Zip / archives ──
+*.zip
+*.tar.gz
+*.rar
+
+# ── IDE / Editor ──
+.vscode/
+.idea/
+*.code-workspace
+
+# ── Claude settings ──
+.claude/
+
+# ── OS files ──
+.DS_Store
+Thumbs.db
+desktop.ini
